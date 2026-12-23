@@ -1,20 +1,17 @@
 # BDM Beat
 
-## Run it (under 2 minutes, needs only Python 3)
-1. Download or clone this repo
-2. In the folder, run:  python server.py   (Mac/Linux: python3 server.py)
-3. Open http://localhost:8000
-4. Live link: https://bdm-beat.onrender.com/
-
-# BDM Beat
-
 A mobile-first visit tool for the 12 BDMs, with a manager view that shows what the old visit log cannot.
 
-## Run it (needs only Python 3.8+, no installs)
-```
-python3 server.py
-```
-Open http://localhost:8000 (on a phone, use the machine's LAN IP; GPS needs HTTPS or localhost in most browsers, so for a real field trial put it behind a tunnel or host it).
+**Live demo:** https://bdm-beat.onrender.com/
+(Free hosting: the first load can take about a minute to wake up, and saved visits reset when it restarts.)
+
+
+## Run it locally (under 2 minutes, needs only Python 3, no installs)
+1. Download or clone this repo
+2. In the folder, run: `python server.py` (Mac/Linux: `python3 server.py`)
+3. Open http://localhost:8000
+
+GPS check-in needs HTTPS or localhost in most browsers, which is why the live demo is the best way to try it on a phone.
 
 ## What it does
 **My beat (BDM view).** Pick your name. You get your outlets ranked by what a visit is worth, each with a one-line reason ("Down 74% on last month", "Used to bill ~₹9L/month, nothing in July", "Billing ₹28L, not visited for 31 days"). Tap *Start visit*:
@@ -22,7 +19,7 @@ Open http://localhost:8000 (on a phone, use the machine's LAN IP; GPS needs HTTP
 2. **Five-item checklist**, different per outlet type (General Trade, Premium Reseller, Mobile Specialist, Multi-Yard): review last month vs this month, what is holding them back, what we agreed to do, what is owed, next order. Plus a barrier dropdown, agreed action, amount collected, next order date.
 3. Saved as **verified** or **unverified**, with the reason shown to the BDM immediately.
 
-**Manager view.** Audit of the old log (flags below) and a by-BDM table, plus live counts from visits captured in the tool.
+**Manager view.** Audit of the old log and a by-BDM table, plus live counts from visits captured in the tool.
 
 ## What the data said (drives the ranking)
 - `outlets.csv` has 820 outlets, no BDM column. Each territory is one town, so I derived outlet→BDM from town (after merging "CBE"/"Coimbatore", "Nellai"/"Tirunelveli", "MDU"/"Madurai", "Tanjore", "Madras", "Tiruppur" etc.).
@@ -40,18 +37,19 @@ Open http://localhost:8000 (on a phone, use the machine's LAN IP; GPS needs HTTP
 - Priority = average monthly value × time-since-last-visit factor, boosted for month-on-month drops (>30%) and for lapsed accounts. Deliberately simple so a BDM can understand why an outlet is on top.
 - Dates arrive as both `YYYY-MM-DD` and `DD/MM/YYYY`; both parsed. Credit "0" = COD.
 - BDM "login" is a dropdown. No auth.
+- The old log's flags are heuristics, not proof. A Sunday visit may be real.
 
 ## Left out (on purpose)
 - **"Collect what is owed"**: there is no receivables data, so the tool records what was collected but cannot say what is outstanding. Biggest gap.
-- Offline mode. BDMs on the road will lose signal; visits should queue locally and sync. This is the first thing I would add.
-- Real auth, hosting, multi-user concurrency (visits append to `data/new_visits.jsonl`).
+- Offline mode. BDMs on the road will lose signal; visits should queue locally and sync.
+- Real auth, persistent hosting, multi-user concurrency (visits append to `data/new_visits.jsonl`).
 - Beat planning across days (routing, a 5-day plan). Today it is a ranked list.
 - No order capture or CRM write-back.
-- The old log's flags are heuristics, not proof. A Sunday visit may be real.
 
-## Next
-1. Offline queue + PWA install.
+## What I would do next
+1. Offline queue + installable web app.
 2. Receivables feed, so the "collect" item shows the actual amount.
 3. Fix the outlet master: add BDM assignment, backfill the 108 missing pins by having BDMs pin them on a first verified visit.
 4. Owner-side confirmation (WhatsApp one-tap or OTP) for shared-wall outlets, replacing the digits question.
 5. Close the loop: did billing rise in the month after a visit where a barrier was logged? That tells you which checklist items matter.
+6. Weekly beat plan that groups nearby high-priority outlets to save travel time.
