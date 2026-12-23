@@ -93,7 +93,7 @@ def save_visit(b):
     o = OUT[b['code']]; reasons = []
     d = hav(float(b['lat']), float(b['lon']), o['lat'], o['lon']) if b.get('lat') is not None and o['lat'] is not None else None
     if b.get('lat') is None: reasons.append('no GPS fix')
-    elif d is None: reasons.append('outlet has no coordinates on file')
+    elif d is None: pass  # no pin on file: the owner's phone digits are the proof
     elif d > GPS_OK_M: reasons.append(f'{round(d)} m from the outlet')
     if NEIGH.get(o['code']) or o['lat'] is None:
         if not o['phone']: reasons.append('no owner phone on file to confirm')
