@@ -1,7 +1,7 @@
 # AI usage
 
 ## Tools
-- **Claude** (claude.ai chat, with its code sandbox) for the whole build.
+- **Claude** (claude.ai, with its code sandbox) for the build.
 - GitHub, VS Code, Render were used by me directly, not AI tools.
 
 
