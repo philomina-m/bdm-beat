@@ -1,5 +1,12 @@
 # BDM Beat
 
+## Run it (under 2 minutes, needs only Python 3)
+1. Download or clone this repo
+2. In the folder, run:  python server.py   (Mac/Linux: python3 server.py)
+3. Open http://localhost:8000
+
+# BDM Beat
+
 A mobile-first visit tool for the 12 BDMs, with a manager view that shows what the old visit log cannot.
 
 ## Run it (needs only Python 3.8+, no installs)
