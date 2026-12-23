@@ -4,6 +4,7 @@
 1. Download or clone this repo
 2. In the folder, run:  python server.py   (Mac/Linux: python3 server.py)
 3. Open http://localhost:8000
+4. Live link: https://bdm-beat.onrender.com/
 
 # BDM Beat
 
