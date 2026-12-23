@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BDM Beat</title><style>
+:root{--bg:#f6f6f4;--card:#fff;--ink:#1b1b1b;--mut:#6b6b6b;--line:#e3e3df;--acc:#0b5fff;--ok:#1a7f37;--warn:#b54708;--bad:#c0262d}
+@media(prefers-color-scheme:dark){:root{--bg:#141414;--card:#1e1e1e;--ink:#eee;--mut:#9a9a9a;--line:#333;--acc:#6ea0ff;--ok:#4cc26b;--warn:#f0a35a;--bad:#ff7b80}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;align-items:center;z-index:5}
+select,input,button{font:inherit;padding:9px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{cursor:pointer}button.p{background:var(--acc);color:#fff;border-color:var(--acc)}button.on{border-color:var(--acc);outline:2px solid var(--acc)}
+main{padding:12px;max-width:760px;margin:auto}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.mut{color:var(--mut);font-size:13px}.tag{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--mut)}
+.w{color:var(--warn)}.b{color:var(--bad)}.g{color:var(--ok)}h3{margin:14px 0 6px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}.chk.on{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--card))}
+.chk input{width:22px;height:22px;margin:0}label{display:block;margin:8px 0 3px;font-size:13px;color:var(--mut)}label+input,label+select{width:100%}
+#sheet{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:12px;display:none;z-index:9}.big{font-size:20px;font-weight:600}
+</style></head><body>
+<header><b>BDM Beat</b><select id="who"></select><span style="flex:1"></span><button id="t1" class="on">My beat</button><button id="t2">Manager</button></header>
+<main id="m"></main><div id="sheet"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const L=v=>'₹'+(v/1e5).toFixed(1)+'L';let beat=[],showAll=false,tab=1;
+const api=(p,o)=>fetch(p,o).then(r=>r.json());
+(async()=>{const b=await api('/api/bdms');$('#who').innerHTML=b.map(x=>`<option value="${x.code}">${esc(x.name)} · ${esc(x.town)}</option>`).join('');
+$('#who').value=localStorage.bdm||b[0].code;$('#who').onchange=()=>{localStorage.bdm=$('#who').value;load()};
+$('#t1').onclick=()=>{tab=1;load()};$('#t2').onclick=()=>{tab=2;load()};load()})();
+function tabs(){$('#t1').className=tab==1?'on':'';$('#t2').className=tab==2?'on':''}
+async function load(){tabs();return tab==1?mine():mgr()}
+async function mine(){beat=await api('/api/beat?bdm='+$('#who').value);draw()}
+function draw(){const live=beat.filter(o=>o.state!='never'),nv=beat.filter(o=>o.state=='never'),list=showAll?beat:live.slice(0,12);
+$('#m').innerHTML=`<p class="mut">Ranked by what each visit is worth: money at stake, slipping accounts and time since last visit. ${live.length} accounts have billed in the last 6 months; ${nv.length} have not billed at all.</p>`+
+list.map(o=>`<div class="card"><div class="row"><b>${esc(o.name)}</b><span class="tag">${esc(o.type)}</span></div>
+<div class="mut">${esc(o.owner)} · credit ${esc(o.credit)} · ${o.days_since==null?'never visited':'visited '+o.days_since+'d ago'}</div>
+<p style="margin:6px 0" class="${o.state=='billing'&&o.last<.7*o.prev?'b':o.state=='lapsed'?'w':''}">${esc(o.why)}</p>
+${o.neighbours.length?`<div class="mut w">Shares a wall with ${o.neighbours.map(esc).join(', ')}. You'll confirm the owner's phone digits.</div>`:''}
+<button class="p" onclick="openV('${o.code}')">Start visit</button></div>`).join('')+
+`<button onclick="showAll=!showAll;draw()" style="width:100%">${showAll?'Show top 12 only':'Show all '+beat.length+' incl. non-billing'}</button>`}
+let cur,fix=null;
+function openV(c){cur=beat.find(o=>o.code==c);fix=null;const s=$('#sheet');s.style.display='block';
+s.innerHTML=`<button onclick="closeV()">← Back</button><div class="big" style="margin-top:8px">${esc(cur.name)}</div><div class="mut">${esc(cur.type)} · ${esc(cur.owner)}</div>
+<div class="card" style="margin-top:10px"><b>1. Check in</b><p class="mut" id="gps">Stand inside the shop and tap. We record where you actually are.</p><button class="p" onclick="gps()">Check in here</button>
+${cur.needs_owner_check?`<label>${cur.neighbours.length?'Neighbouring shops are very close.':'No map pin on file for this outlet.'} Ask the owner for the last 4 digits of their phone</label><input id="l4" inputmode="numeric" maxlength="4">`:''}</div>
+<div class="card"><b>2. The conversation</b> <span class="mut">(tap as you cover each)</span>${cur.checklist.map(([k,t])=>`<div class="chk" id="c_${k}" onclick="tg('${k}')"><input type="checkbox" id="k_${k}" onclick="event.stopPropagation();tg('${k}',1)"><span>${esc(t)}</span></div>`).join('')}
+<label>What is holding them back?</label><select id="bar"><option value="">—</option>${['Margin','Stock not available','Credit / payment terms','Competitor','Low footfall / demand','Display or staff','Other'].map(x=>`<option>${x}</option>`).join('')}</select>
+<label>What we agreed to do</label><input id="sup"><label>Collected today (₹)</label><input id="col" type="number" inputmode="numeric"><label>Next order date</label><input id="nxt" type="date"></div>
+<button class="p" style="width:100%;padding:14px" onclick="save()">Save visit</button><div id="res"></div>`}
+function tg(k,fromBox){const b=$('#k_'+k);if(!fromBox)b.checked=!b.checked;$('#c_'+k).classList.toggle('on',b.checked)}
+function gps(){const g=$('#gps');g.textContent='Locating…';navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{fix={lat:p.coords.latitude,lon:p.coords.longitude};g.innerHTML=`<span class="g">Location captured</span> (±${Math.round(p.coords.accuracy)} m)`},e=>{g.innerHTML='<span class="w">No location. The visit will save as unverified.</span>'},{enableHighAccuracy:true,timeout:15000}):g.textContent='No GPS on this device. Will save as unverified.'}
+async function save(){const c={};cur.checklist.forEach(([k])=>c[k]=$('#k_'+k).checked);
+const r=await api('/api/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:cur.code,bdm:$('#who').value,lat:fix?.lat??null,lon:fix?.lon??null,owner_last4:$('#l4')?.value||'',checks:c,barrier:$('#bar').value,support:$('#sup').value,collected:+$('#col').value||0,next_order:$('#nxt').value})});
+$('#res').innerHTML=`<div class="card ${r.verified?'g':'w'}"><b>${r.verified?'Saved and verified':'Saved, unverified'}</b> · ${r.ticks}/5 covered${r.reasons.length?'<br>'+r.reasons.map(esc).join('<br>'):''}<br><button onclick="closeV(1)" class="p" style="margin-top:8px">Done</button></div>`}
+function closeV(r){$('#sheet').style.display='none';if(r)mine()}
+async function mgr(){const a=await api('/api/manager'),pc=(n,d)=>Math.round(100*n/d);
+$('#m').innerHTML=`<div class="card"><div class="big">Old visit log, as submitted</div><p>${a.visits.toLocaleString()} visits May–Jul. <b class="b">${a.flagged} (${pc(a.flagged,a.visits)}%)</b> fail a basic sanity check (Sunday, outside own territory, repeated same day, odd hours, "shop closed" yet 15+ min).</p>
+<p><b>${a.top_n}</b> outlets make 80% of billing but got only <b>${a.top_visit_share}%</b> of visits. <b class="b">${a.never_visit_share}%</b> of visits went to outlets with zero billing in 6 months. <b>${a.quiet_billers}</b> of ${a.billing_now} outlets billing in ${a.month} have not been seen for 30+ days (as of ${a.asof}).</p>
+<p class="mut">${a.neighbours} outlets sit within 60 m of another outlet; ${a.no_coords} have no coordinates. For these, GPS alone cannot prove which counter.</p></div>
+<div class="card"><div class="big">Visits captured in this tool</div><p>${a.new.n?`${a.new.n} visits · ${a.new.verified} verified · avg ${a.new.avg_ticks}/5 checklist items covered`:'None yet. Start a visit from "My beat".'}</p></div>
+<h3>By BDM (old log)</h3><div class="card" style="overflow:auto"><table><tr><th>BDM</th><th>Visits</th><th>Flagged</th><th>On top-80%</th><th>On zero-billers</th><th>Quiet billers</th></tr>
+${a.bdms.map(b=>`<tr><td>${esc(b.name)}<div class="mut">${esc(b.town)}</div></td><td>${b.n}</td><td class="${b.flagged_pct>18?'b':''}">${b.flagged_pct}%</td><td>${b.top_pct}%</td><td>${b.never_pct}%</td><td>${b.quiet}</td></tr>`).join('')}</table></div>`}
+</script></body></html>
